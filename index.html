@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FF6B35">
+<title>Troka – Bazar do Bairro</title>
+<link rel="icon" href="logo.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAP8RqTYITWcXhQI5Hz8KE0RQ01ecMYRQ0",
+  authDomain: "troka-7797a.firebaseapp.com",
+  projectId: "troka-7797a",
+  storageBucket: "troka-7797a.firebasestorage.app",
+  messagingSenderId: "833033399670",
+  appId: "1:833033399670:web:ee408770ebd69fea445e57"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const storage = firebase.storage();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="loading-logo"><img src="logo.png" alt="Troka" style="width:80px;height:80px;object-fit:contain;"></div>
+  <div class="spinner" id="main-spinner"></div>
+  <p id="loading-text" style="margin-top:16px;font-weight:700;color:var(--text2);">Conectando vizinhos...</p>
+  <button id="retry-btn" onclick="location.reload()" style="display:none;margin-top:20px;background:var(--orange);color:white;border:none;padding:10px 20px;border-radius:20px;font-weight:700;cursor:pointer;">Tentar Novamente</button>
+</div>
+
+<div id="toast"></div>
+
+<nav class="bottom-nav" id="bottomnav" style="display:none;">
+  <button class="nav-item active" onclick="goPage('page-home')" id="nav-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Início</span></button>
+  <button class="nav-item" onclick="goPage('page-busca')" id="nav-busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><span>Buscar</span></button>
+  <button class="nav-add" onclick="abrirModal()"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+  <button class="nav-item" onclick="goPage('page-salvos')" id="nav-salvos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg><span>Favoritos</span></button>
+  <button class="nav-item" onclick="goPage('page-perfil')" id="nav-perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Perfil</span></button>
+</nav>
+
+<div class="page" id="page-splash"><div class="splash-content"><div class="splash-logo"><img src="logo.png" alt="Troka" style="width:120px;height:120px;object-fit:contain;margin-bottom:20px;"><h1>Troka</h1><p>O bazar que conecta seu bairro.</p></div></div></div>
+
+<div class="page" id="page-onboarding">
+  <div class="onboarding-container">
+    <div class="onboarding-header"><img src="logo.png" alt="Troka" style="width:40px;height:40px;object-fit:contain;"><span class="onboarding-title">Troka</span></div>
+    <div class="onboarding-body">
+      <h1 class="onboarding-main-title">Venda o que não usa,<br>compre o que precisa,<br><span style="color:var(--orange)">pertinho de você.</span></h1>
+      <div class="feature-list">
+        <div class="feature-item"><div class="feature-icon">🏠</div><div class="feature-text"><h3>Vizinhos de verdade</h3><p>Negocie com quem mora na sua rua ou bairro.</p></div></div>
+        <div class="feature-item"><div class="feature-icon">💸</div><div class="feature-text"><h3>Economia circular</h3><p>Dê nova vida aos objetos e economize dinheiro.</p></div></div>
+        <div class="feature-item"><div class="feature-icon">🤝</div><div class="feature-text"><h3>Confiança local</h3><p>Encontre perfis verificados da sua comunidade.</p></div></div>
+      </div>
+    </div>
+    <div class="onboarding-footer">
+      <button class="btn-primary-large" onclick="goPage('page-login')">Começar agora</button>
+      <button class="btn-secondary-large" onclick="goPage('page-login')">Já tenho conta</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-login">
+  <div class="auth-container">
+    <div class="auth-header"><img src="logo.png" alt="Troka" style="width:80px;height:80px;object-fit:contain;margin-bottom:16px;"><h1>Bem-vindo de volta!</h1><p class="auth-subtitle">Entre para ver o que tem no seu bairro.</p></div>
+    <div class="auth-form">
+      <div class="form-group"><label class="form-label">E-mail</label><input id="login-email" class="form-input" type="email" placeholder="seu@email.com"></div>
+      <div class="form-group"><label class="form-label">Senha</label><input id="login-senha" class="form-input" type="password" placeholder="••••••••"></div>
+      <button class="btn-primary-large" onclick="fazerLogin()">Entrar</button>
+      <button class="btn-secondary-large" onclick="goPage('page-cadastro')">Criar conta grátis</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-cadastro">
+  <div class="topbar-simple"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><h2>Criar conta</h2></div>
+  <div class="auth-container">
+    <div class="auth-form">
+      <div class="form-group"><label class="form-label">Nome completo</label><input id="cad-nome" class="form-input" type="text" placeholder="Como quer ser chamado?"></div>
+      <div class="form-group"><label class="form-label">E-mail</label><input id="cad-email" class="form-input" type="email" placeholder="seu@email.com"></div>
+      <div class="form-group"><label class="form-label">Seu Bairro</label><input id="cad-bairro" class="form-input" type="text" placeholder="Ex: Vila Mariana, Centro..."></div>
+      <div class="form-group"><label class="form-label">Senha</label><input id="cad-senha" class="form-input" type="password" placeholder="Mínimo 6 caracteres"></div>
+      <button class="btn-primary-large" onclick="fazerCadastro()">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-home">
+  <div class="topbar"><div class="logo"><img src="logo.png" alt="Troka" style="width:32px;height:32px;object-fit:contain;"><span>Troka</span></div><div class="topbar-actions"><button class="dark-toggle-btn" id="dark-toggle-btn" onclick="toggleDarkMode()" title="Alternar tema">🌙</button><button class="icon-btn" onclick="goPage('page-notif')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><div class="badge-dot" id="notif-dot" style="display:none;"></div></button></div></div>
+  <div class="scroll-area">
+    <div class="location-bar"><svg viewBox="0 0 24 24" fill="none" stroke="#FF6B35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span class="location-text">Perto de <strong id="topbar-local">você</strong></span><span id="topbar-novos" class="new-badge"></span></div>
+    <div id="saudacao-box"><span id="saudacao-txt" style="font-size:15px;font-weight:700;color:var(--text);"></span></div>
+
+    <!-- STORIES -->
+    <div class="stories-container" id="stories-container">
+      <div class="stories-scroll" id="stories-scroll">
+        <!-- stories renderizados pelo JS -->
+      </div>
+    </div>
+
+    <!-- VIEWER DE STORY -->
+    <div class="story-viewer" id="story-viewer" style="display:none;">
+      <div class="story-progress-bar" id="story-progress-bar"></div>
+      <div class="story-header">
+        <div class="story-viewer-info">
+          <div class="story-viewer-avatar" id="sv-avatar"></div>
+          <div>
+            <div class="story-viewer-nome" id="sv-nome"></div>
+            <div class="story-viewer-tempo" id="sv-tempo"></div>
+          </div>
+        </div>
+        <button class="story-close-btn" onclick="fecharStory()">✕</button>
+      </div>
+      <div class="story-media" id="story-media"></div>
+      <div class="story-footer">
+        <div class="story-produto-info" id="story-produto-info"></div>
+        <button class="story-cta-btn" id="story-cta-btn">Ver produto</button>
+      </div>
+      <div class="story-nav-left" onclick="storyAnterior()"></div>
+      <div class="story-nav-right" onclick="storyProximo()"></div>
+    </div>
+
+    <div class="search-container"><div class="search-bar" onclick="goPage('page-busca')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input type="text" placeholder="O que você procura no bairro?" readonly></div></div>
+    
+    <div class="categories-scroll">
+      <div class="category-item active" onclick="setCat(this,'todas')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg></div><span>Todas</span></div>
+      <div class="category-item" onclick="setCat(this,'roupa')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg></div><span>Roupas</span></div>
+      <div class="category-item" onclick="setCat(this,'eletronico')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg></div><span>Eletrônicos</span></div>
+      <div class="category-item" onclick="setCat(this,'casa')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div><span>Casa</span></div>
+      <div class="category-item" onclick="setCat(this,'calcado')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 11 3.8 11 8c0 1.25-1 3-1 3s4-1 6 2c2 3 2 6 2 6H4z"></path><path d="M14 19h6"></path><path d="M17 16v6"></path></svg></div><span>Calçados</span></div>
+      <div class="category-item" onclick="setCat(this,'acessorio')"><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="M2 12h4"></path><path d="M18 12h4"></path></svg></div><span>Acessórios</span></div>
+    </div>
+
+    <div class="tabs-row">
+      <button class="tab-btn active" onclick="setAba(this,null)">Todos</button>
+      <button class="tab-btn" onclick="setAba(this,'venda')">Vendas</button>
+      <button class="tab-btn" onclick="setAba(this,'troca')">Trocas</button>
+      <button class="tab-btn" onclick="setAba(this,'doacao')">Doações 💜</button>
+    </div>
+    <div class="filter-bar"><button class="filter-btn-ordem" id="chip-ord" onclick="cycleOrdem()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span id="chip-ord-label">Recentes</span></button><button class="filter-btn-ajustes" onclick="abrirFiltros()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>Filtros</button></div>
+    <div id="secao-vendas"><div class="section-header"><h3>Vendas no bairro</h3><button class="ver-todos-btn" onclick="setAba(document.querySelector('.tabs-row .tab-btn:nth-child(2)'),'venda')">Ver todos →</button></div><div class="products-row" id="grid-vendas"></div><div class="empty-state empty-state-inline" id="empty-vendas" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg><p>Nada à venda ainda</p></div></div>
+    <div id="secao-trocas"><div class="section-header"><h3>Trocas disponíveis</h3><button class="ver-todos-btn" onclick="setAba(document.querySelector('.tabs-row .tab-btn:nth-child(3)'),'troca')">Ver todos →</button></div><div class="products-row" id="grid-trocas"></div><div class="empty-state empty-state-inline" id="empty-trocas" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg><p>Nenhuma troca disponível</p></div></div>
+    <div id="secao-doacoes"><div class="section-header"><h3>Doações solidárias</h3><button class="ver-todos-btn" onclick="setAba(document.querySelector('.tabs-row .tab-btn:nth-child(4)'),'doacao')">Ver todos →</button></div><div class="products-row" id="grid-doacoes"></div><div class="empty-state empty-state-inline" id="empty-doacoes" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg><p>Nenhuma doação ativa</p></div></div>
+  </div>
+</div>
+
+<div class="page" id="page-busca">
+  <div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="search-bar-full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><input id="busca-input" type="text" placeholder="Buscar no bairro..." oninput="filtrarBuscaDebounce()"></div><button class="icon-btn" onclick="abrirFiltros()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg></button></div>
+  <div class="categories-scroll-white"><button class="cat-chip active" onclick="setBuscaCat(this,'todas')">Todos</button><button class="cat-chip" onclick="setBuscaCat(this,'roupa')">Roupas</button><button class="cat-chip" onclick="setBuscaCat(this,'eletronico')">Eletrônicos</button><button class="cat-chip" onclick="setBuscaCat(this,'casa')">Casa</button><button class="cat-chip" onclick="setBuscaCat(this,'calcado')">Calçados</button><button class="cat-chip" onclick="setBuscaCat(this,'acessorio')">Acessórios</button></div>
+  <div class="scroll-area"><div class="products-grid" id="grid-busca"></div><div class="empty-state" id="busca-empty" style="display:none;"><div class="empty-icon">🔍</div><p>Nenhum resultado encontrado.</p></div></div>
+</div>
+
+<div class="page" id="page-detail">
+  <div id="d-img" class="detail-image-container"></div>
+  <div class="scroll-area">
+    <div class="detail-body">
+      <div id="d-title" class="detail-title"></div><div id="d-price" class="detail-price"></div><div id="d-tags" class="detail-tags"></div><div id="d-desc" class="detail-desc"></div>
+      <div class="seller-card" id="seller-box"><div class="seller-avatar" id="d-seller-avatar">👤</div><div class="seller-info"><div class="seller-name" id="d-seller"></div><div class="seller-location" id="d-seller-since"></div><div class="seller-views" id="d-views"></div></div><button class="btn-seller" onclick="goPage('page-vendedor')">Ver perfil</button></div>
+      <div id="d-extra-actions"></div>
+    </div>
+    <div id="mais-vendedor-wrap" style="display:none;"><div class="section-header"><h3>Mais deste vizinho</h3></div><div class="mini-products-scroll" id="mais-vendedor"></div></div>
+  </div>
+  <div class="detail-footer"><div id="d-actions" class="detail-actions"></div><button class="btn-favorite" id="d-heart-btn" onclick="toggleSaveDetalhe()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></button></div>
+
+</div>
+
+<div class="page" id="page-chat-list"><div class="topbar"><div class="logo"><span>Conversas</span></div></div><div class="scroll-area"><div id="chat-list-items"></div></div></div>
+
+<div class="page" id="page-chat">
+  <div class="chat-header">
+    <button class="back-btn" onclick="sairDoChat();goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+    <div class="chat-avatar" id="chat-partner-avatar">👤</div>
+    <div class="chat-info">
+      <div class="chat-name" id="chat-partner-name">Vizinho</div>
+      <div class="chat-status">Online</div>
+    </div>
+    <button class="chat-solicitar-btn" id="chat-solicitar-btn" onclick="abrirSolicitarPagamento()" style="display:none;">💳 Solicitar<br>Pagamento</button>
+  </div>
+  <div class="chat-messages" id="chat-msgs"></div>
+  <div class="chat-input-container">
+    <button class="chat-plus-btn" id="chat-plus-btn" onclick="toggleChatMenu()" title="Enviar produto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+    <input class="chat-input" id="chat-input" type="text" placeholder="Digite uma mensagem..." onkeydown="if(event.key==='Enter')enviarMsg()">
+    <button class="send-btn" onclick="enviarMsg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+  </div>
+  <div id="chat-menu-overlay" onclick="fecharChatMenu()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:399;"></div>
+  <div class="chat-menu-popup" id="chat-menu-popup" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px;">
+      <div class="chat-menu-title" style="margin-bottom:0;">Enviar produto</div>
+      <button onclick="fecharChatMenu()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3);">✕</button>
+    </div>
+    <div id="chat-menu-produtos"></div>
+  </div>
+</div>
+
+<div class="page" id="page-salvos"><div class="topbar"><div class="logo"><span>Salvos</span></div></div><div class="scroll-area"><div class="products-grid" id="grid-salvos"></div><div class="empty-state" id="salvos-empty"><div class="empty-icon">🤍</div><p>Nenhum item salvo ainda.</p></div></div></div>
+
+<div class="page" id="page-perfil">
+  <div class="topbar"><div class="logo"><span>Meu Perfil</span></div><button class="icon-btn" onclick="goPage('page-config')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button></div>
+  <div class="scroll-area">
+    <div class="profile-header"><div class="profile-avatar-large" id="perfil-emoji"><div class="profile-avatar-inner" id="perfil-emoji-inner">👤</div></div><div class="profile-info"><h2 id="perfil-nome">Meu Perfil</h2><div id="perfil-bio" class="profile-bio"></div><button class="btn-link" onclick="goPage('page-editar-perfil')">Editar perfil</button><div class="profile-stats"><div class="stat"><strong id="stat-anuncios">0</strong><span>Anúncios</span></div><div class="stat"><strong>5.0 ⭐</strong><span>Avaliação</span></div></div></div></div>
+
+    <div class="perfil-carteira-card" id="perfil-carteira-card" onclick="goPage('page-carteira')" style="display:none;">
+      <div class="perfil-carteira-left">
+        <div class="perfil-carteira-icon">💰</div>
+        <div>
+          <div class="perfil-carteira-label">Minha Carteira</div>
+          <div class="perfil-carteira-pendente" id="perfil-carteira-pendente"></div>
+        </div>
+      </div>
+      <div class="perfil-carteira-right">
+        <div class="perfil-carteira-valor" id="perfil-carteira-valor">R$ 0,00</div>
+        <div class="perfil-carteira-cta">Ver detalhes →</div>
+      </div>
+    </div>
+
+    <div class="menu-list">
+      <button class="menu-item" onclick="goPage('page-chat-list')"><div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></div><span class="menu-text">Minhas Conversas</span><svg class="menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+      <button class="menu-item" onclick="goPage('page-carteira')"><div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01"/><path d="M2 10h20"/></svg></div><span class="menu-text">Minha Carteira</span><svg class="menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+      <button class="menu-item" onclick="goPage('page-notif')"><div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div><span class="menu-text">Notificações</span><svg class="menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+      <button class="menu-item danger" onclick="fazerLogout()"><div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></div><span class="menu-text">Sair</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-editar-perfil">
+  <div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="logo"><span>Editar perfil</span></div></div>
+  <div class="scroll-area">
+    <div class="edit-profile-container">
+      <div class="avatar-section"><div id="edit-avatar-preview" class="avatar-preview" onclick="document.getElementById('avatarInput').click()">👤<div class="avatar-overlay">📷 Alterar</div></div><input type="file" id="avatarInput" accept="image/*" style="display:none;" onchange="uploadAvatarFoto(event)"><div class="avatar-emojis"><span onclick="setAvatar('👤')"></span><span onclick="setAvatar('😊')">😊</span><span onclick="setAvatar('😎')">😎</span><span onclick="setAvatar('🦁')"></span><span onclick="setAvatar('🐶')"></span><span onclick="setAvatar('🌸')"></span></div></div>
+      <div class="form-group"><label class="form-label">Nome</label><input id="edit-nome" class="form-input" type="text" placeholder="Seu nome"></div>
+      <div class="form-group"><label class="form-label">Bairro</label><input id="edit-bairro" class="form-input" type="text" placeholder="Seu bairro"></div>
+      <div class="form-group"><label class="form-label">Bio</label><textarea id="edit-bio" class="form-input textarea" rows="3" placeholder="Conte um pouco sobre você..."></textarea></div>
+      <button class="btn-primary-large" onclick="salvarPerfil()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-vendedor">
+  <div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="logo"><span>Perfil do Vizinho</span></div></div>
+  <div class="scroll-area"><div class="seller-profile-header"><div class="seller-avatar-large">👤</div><div><div class="seller-name-large" id="vend-nome-el">Vendedor</div><div class="seller-bio" id="vend-bio-el"></div><div class="seller-count"><span id="vend-anuncios-el">0</span> anúncios ativos</div></div></div><div class="products-grid" id="vendedor-grid"></div></div>
+</div>
+
+<div class="page" id="page-notif"><div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="logo"><span>Notificações</span></div><button class="btn-ghost" onclick="lerTodas()">Ler todas</button></div><div class="scroll-area" id="notif-list"><div class="empty-state"><div class="empty-icon">🔔</div><p>Nenhuma notificação ainda.</p></div></div></div>
+
+<div class="page" id="page-config"><div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="logo"><span>Configurações</span></div></div><div class="scroll-area"><div class="config-section"><div class="section-title">CONTA</div><div class="config-item"><div class="config-label"><div class="config-sublabel">E-mail cadastrado</div><div id="config-email" class="config-value"></div></div></div><button class="menu-item" onclick="abrirAlterarSenha()"><div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div><span class="menu-text">Alterar senha</span><svg class="menu-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button></div><div class="config-section"><div class="section-title">PRIVACIDADE</div><div class="menu-item"><span class="menu-text">Mostrar meu bairro</span><button class="toggle on" data-key="priv_bairro" onclick="toggleSwitch(this)"></button></div></div></div></div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal-content"><div class="modal-header"><h2 class="modal-title">Anunciar Item</h2><button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button></div><div class="steps-indicator"><div class="step active">1</div><div class="step-line"></div><div class="step">2</div><div class="step-line"></div><div class="step">3</div></div><label class="form-label">Fotos do produto</label><div id="uploadPreview" class="preview-grid"></div><div id="uploadArea" class="upload-area" onclick="document.getElementById('fotoInput').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span>Toque para adicionar fotos</span></div><input type="file" id="fotoInput" accept="image/*" multiple style="display:none;" onchange="handleFotos(event)"><div class="progress-container" id="upload-progress" style="display:none;"><div class="progress-bar" id="upload-progress-bar"></div></div><div id="upload-progress-label" class="progress-label"></div><div class="form-group"><label class="form-label">Título</label><input id="inputTitulo" class="form-input" type="text" placeholder="Ex: Bicicleta Caloi 10"></div><div class="form-group"><label class="form-label">Tipo de anúncio</label><select id="inputTipo" class="form-input" onchange="calcularTaxa()"><option value="venda">Venda 💰</option><option value="troca">Troca 🔄</option><option value="doacao">Doação 💜</option></select></div><div class="form-group"><label class="form-label">Preço (R$)</label><input id="inputPreco" class="form-input" type="number" placeholder="0,00" oninput="calcularTaxa()"></div><div id="taxaResumo" class="fee-box">Seu preço: <strong id="taxaVendedor"></strong> + taxa: <strong id="taxaValor"></strong> = comprador paga: <strong id="taxaFinal"></strong></div><div class="form-group"><label class="form-label">Condição</label><select id="inputCondicao" class="form-input"><option value="usado">Usado ♻️</option><option value="novo">Novo ✨</option></select></div><div class="form-group"><label class="form-label">Categoria</label><select id="inputCat" class="form-input"><option value="roupa">Roupas</option><option value="calcado">Calçados</option><option value="bolsa">Bolsas</option><option value="acessorio">Acessórios</option><option value="casa">Casa & Decor</option><option value="eletronico">Eletrônicos</option></select></div><div class="form-group"><label class="form-label">Bairro</label><input id="inputBairro" class="form-input" type="text" placeholder="Ex: Centro, Copacabana..."></div><div class="form-group"><label class="form-label">Descrição</label><textarea id="inputDesc" class="form-input textarea" rows="3" placeholder="Descreva o estado, detalhes..."></textarea></div><button id="btn-postar" class="btn-primary-large" onclick="postar()">Publicar Anúncio</button></div></div>
+
+<div class="modal-overlay" id="filtrosOverlay"><div class="modal-content filters-modal"><div class="modal-header"><h2 class="modal-title">Filtros</h2><button class="btn-text" onclick="document.getElementById('filtrosOverlay').classList.remove('open');filtroMin=0;filtroMax=Infinity;filtroCondicao='todos';renderGrid();">Limpar</button></div><div class="filter-section"><h3>Preço</h3><div class="price-inputs"><div><label class="input-label">Mínimo</label><input id="f-min" class="form-input" type="number" placeholder="R$ 0"></div><div><label class="input-label">Máximo</label><input id="f-max" class="form-input" type="number" placeholder="R$ 10.000"></div></div></div><div class="filter-section"><h3>Condição</h3><div class="condition-buttons"><button class="cond-btn active" onclick="toggleFop(this)">Todas</button><button class="cond-btn" onclick="toggleFop(this)">Novo ✨</button><button class="cond-btn" onclick="toggleFop(this)">Usado ♻️</button></div></div><button class="btn-primary-large" onclick="aplicarFiltros()">Ver resultados</button></div></div>
+
+<div class="modal-overlay" id="senhaOverlay"><div class="modal-content"><div class="modal-header"><h2 class="modal-title">Alterar senha</h2></div><div class="form-group"><input id="senha-atual" class="form-input" type="password" placeholder="Senha atual"></div><div class="form-group"><input id="senha-nova" class="form-input" type="password" placeholder="Nova senha"></div><div class="form-group"><input id="senha-conf" class="form-input" type="password" placeholder="Confirmar nova senha"></div><button class="btn-primary-large" onclick="salvarSenha()">Salvar senha</button></div></div>
+
+<div class="modal-overlay" id="compartilharOverlay"><div class="modal-content share-modal"><div class="modal-header"><h2 class="modal-title">Compartilhar</h2></div><div class="share-preview"><div id="share-emoji" class="share-emoji"></div><div id="share-nome" class="share-name"></div><div id="share-preco" class="share-price"></div></div><div class="share-buttons"><button class="btn-secondary" onclick="shareWhatsApp()">WhatsApp</button><button class="btn-secondary" onclick="simShare('Instagram')">Instagram</button></div><button class="btn-primary" onclick="copiarLink()">📋 Copiar link</button></div></div>
+
+<div class="modal-overlay" id="denunciarOverlay"><div class="modal-content"><div class="modal-header"><h2 class="modal-title">Denunciar anúncio</h2></div><select class="form-input" style="margin-bottom:20px;"><option>Produto não existe</option><option>Foto falsa</option><option>Preço abusivo</option><option>Spam</option><option>Outro</option></select><button class="btn-primary-large" onclick="enviarDenuncia()">Enviar denúncia</button></div></div>
+
+<div class="modal-overlay" id="avaliarOverlay"><div class="modal-content"><div class="modal-header"><h2 class="modal-title">Avaliar vizinho</h2></div><div id="stars-picker" class="stars-picker"><span onclick="setStar(1)">⭐</span><span onclick="setStar(2)">⭐</span><span onclick="setStar(3)">⭐</span><span onclick="setStar(4)">⭐</span><span onclick="setStar(5)">⭐</span></div><textarea id="av-comentario" class="form-input textarea" rows="3" placeholder="Deixe um comentário..." style="margin-bottom:20px;"></textarea><button class="btn-primary-large" onclick="enviarAvaliacao()">Enviar avaliação</button></div></div>
+
+<!-- PÁGINA CARTEIRA -->
+<div class="page" id="page-carteira">
+  <div class="topbar"><button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button><div class="logo"><span>Minha Carteira</span></div></div>
+  <div class="scroll-area">
+    <div class="carteira-hero">
+      <div class="carteira-saldo-label">Disponível para saque</div>
+      <div class="carteira-saldo-valor" id="carteira-disponivel">R$ 0,00</div>
+      <button class="btn-saque" onclick="solicitarSaque()">💸 Solicitar Saque via Pix</button>
+    </div>
+    <div class="carteira-cards-row">
+      <div class="carteira-mini-card">
+        <div class="carteira-mini-label">⏳ Pendente</div>
+        <div class="carteira-mini-valor" id="carteira-pendente">R$ 0,00</div>
+      </div>
+      <div class="carteira-mini-card">
+        <div class="carteira-mini-label">✅ Total vendido</div>
+        <div class="carteira-mini-valor" id="carteira-total">R$ 0,00</div>
+      </div>
+    </div>
+    <div class="section-header" style="padding:0 16px;margin-top:8px;"><h3>Histórico de vendas</h3></div>
+    <div id="carteira-historico" style="padding:0 16px 100px;">
+      <div class="empty-state"><div class="empty-icon">💰</div><p>Nenhuma venda concluída ainda.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SOLICITAR PAGAMENTO -->
+<div class="modal-overlay" id="solicitarPagOverlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title">Solicitar Pagamento</h2>
+      <button class="modal-close" onclick="document.getElementById('solicitarPagOverlay').classList.remove('open')">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Escolha o produto e confirme o valor:</p>
+    <div id="solicitar-pag-lista"></div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR VALOR E GERAR COBRANÇA -->
+<div class="modal-overlay" id="confirmarValorOverlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title">Gerar Cobrança</h2>
+      <button class="modal-close" onclick="document.getElementById('confirmarValorOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div id="confirmar-valor-produto-info" style="display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:14px;padding:14px;margin-bottom:16px;"></div>
+    <div class="form-group">
+      <label class="form-label">Valor da cobrança (R$)</label>
+      <input id="confirmar-valor-input" class="form-input" type="number" step="0.01" placeholder="0,00">
+      <div style="font-size:12px;color:var(--text3);margin-top:6px;">💡 Você pode alterar o valor negociado com o comprador.</div>
+    </div>
+    <button class="btn-primary-large" onclick="confirmarEGerarCheckout()" style="background:#22c55e;margin-top:8px;">✅ Gerar cobrança</button>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR RECEBIMENTO -->
+<div class="modal-overlay" id="confirmarRecebOverlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 class="modal-title">Confirmar Recebimento</h2>
+    </div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px;">Você recebeu o produto? Ao confirmar, o pagamento será liberado ao vendedor.</p>
+    <button class="btn-primary-large" onclick="confirmarRecebimento()">✅ Sim, recebi!</button>
+    <button class="btn-secondary-large" onclick="document.getElementById('confirmarRecebOverlay').classList.remove('open')" style="margin-top:8px;">Ainda não</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
